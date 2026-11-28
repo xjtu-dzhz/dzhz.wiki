@@ -253,6 +253,8 @@ sealed class UiNode
 
 横排。`horizontal` 决定子节点靠左 / 居中 / 靠右；`vertical` 决定高矮不一时怎么对齐（`Start` = 顶部，`End` = 底部，默认垂直居中）。
 
+> **文字对齐跟着容器走**：容器的水平对齐会传给里面的文字。`alignment = UiAlign.End` 的 `UiColumnNode`（或 `horizontal = End` 的 `UiRowNode`）里，`UiTextNode` / `UiRichTextNode` 会自动右对齐——文字长到填满一行时也一样，插件不用在前面补空格凑位置。卡片、网格、横滑行、流式换行内部按左起排，进这些容器就重置成左对齐。
+
 #### `UiWeightNode(weight, child)`
 
 像 `Modifier.weight`，在 `UiRowNode` 里按权重分宽度（1:2 两栏之类）。**只有作为 `UiRowNode` 的直接子节点才生效**，放在别处会被忽略、当普通节点渲染。`weight ≤ 0` 按 0.01 兜底。
