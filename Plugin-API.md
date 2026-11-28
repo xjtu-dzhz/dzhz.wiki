@@ -16,7 +16,7 @@ PluginUi.kt    界面树的全部节点与枚举（UiNode 及其子类）
 ## 兼容性约定
 
 - 插件的 `apiVersion` 必须**完全等于** `PluginApi.VERSION`（现在 `2`），否则宿主拒装、拒加载。
-- **v2 已冻结**：加字段、加节点类型都**不升**这个数——插件是编译期绑定的，加东西不会弄坏老插件。
+- **v2 已冻结**：加**节点类型**不升这个数——旧插件根本不会引用新类，是安全的。但**给已有节点加字段要小心**：Kotlin 调用方省略默认参数时走的是合成构造器 `(参数…, int mask, DefaultConstructorMarker)`，多一个字段就换了 JVM 签名，已经编译好的旧插件会在构造时报 `NoSuchMethodError`（页面上是「插件页面渲染失败」）。想加能力优先做成包装节点（参考 `UiFillWidthNode`）。
 - 方法签名只用 Android 框架类型（`Context` / `View` / `String` / `Int` / `Boolean` / `ByteArray`），不加 `suspend`、inline class、默认参数或 Kotlin 专属类型。改签名才需要升版本。
 - 节点与字段「**只增不改**」。插件用了新版才有的节点或字段，就把清单里的 `minAppVersionCode` 提上去。
 
@@ -245,17 +245,23 @@ sealed class UiNode
 
 ### 布局容器
 
-#### `UiColumnNode(children, spacingDp = 12, alignment = UiAlign.Start, fillWidth = false)`
+#### `UiColumnNode(children, spacingDp = 12, alignment = UiAlign.Start)`
 
-竖排。`spacingDp` 是子节点间距，`alignment` 是**水平**对齐（Start / Center / End）；`fillWidth = true` 时这一列撑满可用宽度。
+竖排。`spacingDp` 是子节点间距，`alignment` 是**水平**对齐（Start / Center / End）。
 
-#### `UiRowNode(children, spacingDp = 8, horizontal = UiAlign.Start, vertical = UiAlign.Center, fillWidth = false)`
+#### `UiRowNode(children, spacingDp = 8, horizontal = UiAlign.Start, vertical = UiAlign.Center)`
 
 横排。`horizontal` 决定子节点靠左 / 居中 / 靠右；`vertical` 决定高矮不一时怎么对齐（`Start` = 顶部，`End` = 底部，默认垂直居中）。
 
-> **对齐要配合 `fillWidth`**：容器的宽度默认是「最宽子节点」那么宽，所以 `alignment = End/Center` 只是对齐到那一小块——想相对整行 / 整卡对齐，就把 `fillWidth = true` 打开。
->
-> **文字对齐跟着容器走**：容器的水平对齐会传给里面的文字，`fillWidth` 之后 `UiTextNode` / `UiRichTextNode` 会跟着右对齐，长文本填满一行时也一样，插件不用在前面补空格凑位置。卡片、网格、横滑行、流式换行内部按左起排，进这些容器就重置成左对齐。
+#### `UiFillWidthNode(child)`
+
+让子节点撑满可用宽度。容器的宽度默认是「最宽子节点」那么宽，所以 `alignment = End/Center` 只是对齐到那一小块——套一层这个，`alignment` 才会相对整行 / 整张卡生效。文字也能用它撑开。
+
+```kotlin
+UiFillWidthNode(UiColumnNode(children, alignment = UiAlign.End))
+```
+
+> **文字对齐跟着容器走**：容器的水平对齐会传给里面的文字，`UiTextNode` / `UiRichTextNode` 会跟着右对齐，长文本填满一行时也一样，插件不用在前面补空格凑位置。卡片、网格、横滑行、流式换行内部按左起排，进这些容器就重置成左对齐。
 
 #### `UiWeightNode(weight, child)`
 
@@ -406,7 +412,7 @@ canteen   bus     doc     download upload   user    time   star    warning    ch
 
 ## 变更策略
 
-- **加字段**：直接在节点上加，带默认值，不升 `VERSION`。
+- **加字段**：**会破坏已编译插件的二进制兼容**（默认参数合成构造器签名变了）。实在要加，就接受旧插件必须重编，或者改成包装节点绕开。
 - **加节点**：新的 `UiNode` 子类，不升 `VERSION`。新节点的类只存在于新版本宿主里——老宿主根本没有这个类，插件用了就会加载失败，所以插件用了新节点必须自己把 `minAppVersionCode` 提到有它的那个 App 版本码。
 - **改语义 / 改签名**：升 `VERSION`，老插件会被拒加载，得跟着改。
 - 白名单（图标、`schoolTool`）与枚举只会新增，不会删已有的值。
