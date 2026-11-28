@@ -261,6 +261,8 @@ sealed class UiNode
 UiFillWidthNode(UiColumnNode(children, alignment = UiAlign.End))
 ```
 
+> 放在 `UiRowNode` 里时别拿它包 `UiWeightNode`：权重只认 Row 的直接子节点，被包住就不生效。要权重就把 `UiWeightNode` 套在外面：`UiWeightNode(1f, UiFillWidthNode(child))`。
+
 > **文字对齐跟着容器走**：容器的水平对齐会传给里面的文字，`UiTextNode` / `UiRichTextNode` 会跟着右对齐，长文本填满一行时也一样，插件不用在前面补空格凑位置。卡片、网格、横滑行、流式换行内部按左起排，进这些容器就重置成左对齐。
 
 #### `UiWeightNode(weight, child)`
