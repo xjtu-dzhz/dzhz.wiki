@@ -370,6 +370,14 @@ UiRichTextNode(
 
 一个图标。名字取自宿主的白名单（见下方），认不出来的画一个灰色占位图标，不会崩也不会空白。颜色跟随主题正文色，插件不要指定。
 
+#### `UiIconButtonNode(name, actionId, enabled = true, sizeDp = 22, description = "")`
+
+一个只有图标的圆形按钮。40dp 触控区，按下走宿主的涟漪反馈；点了从 `onAction(actionId, null)` 回来。
+
+`name` 同样走下面那份白名单，认不出来的画灰色占位；`enabled = false` 时变灰、点不动。启用时图标用主题主色，所以它天然是「强调动作」——刷新、重试、删除这类。`description` 是读屏说明，空串就不报。
+
+> 这是**新加的节点**，不是给 `UiIconNode` 补了个 `actionId`：给已经发出去的节点加参数会改掉 Kotlin 默认参数的合成构造器签名，市场里装好的老插件会链接失败。反过来，你要是用了它，清单里的 `minAppVersionCode` 记得提到带这个节点的宿主版本（`101`，也就是 6.2.3）。
+
 #### `UiImageNode(url, heightDp = 160)`
 
 网络图片。宿主用 Coil 加载，撑满宽度、按 `heightDp` 定高、`Crop` 裁切、12dp 圆角；加载失败/断网时显示占位块。
@@ -389,11 +397,36 @@ UiRichTextNode(
 传 `pages[].icon` 和 `UiIconNode.name` 的**语义名**，不是图标库的类名——宿主换图标集时插件不用改。白名单**只增不减**。
 
 ```
-calendar  grade   book    card    bell     school  exam   task    classroom  seat
-canteen   bus     doc     download upload   user    time   star    warning    check
+# 校园 / 学习
+calendar  grade  book    card      bell      school    exam     task
+classroom seat   canteen bus       doc       time      star     warning
+check
+
+# 通用操作
+refresh   sync   search  filter    settings  info      help     add
+edit      delete close   more      share     copy      link     open
+download  upload
+
+# 网络 / 账号
+wifi      signal cloud   lock      key       login     logout   user
+
+# 文件 / 媒体
+file      folder save    image     camera    video     music
+
+# 时间 / 记录
+timer     history
+
+# 交流 / 位置
+mail      chat   call    group     location  map
+
+# 数据 / 钱
+money     pay    chart   trend
+
+# 杂项
+error     success bug    tool      code      lightbulb
 ```
 
-解析不了的名字按默认处理：`pages[].icon` 走类型默认（dex 拼图 / web 地球），`UiIconNode` 画灰色拼图占位。
+解析不了的名字按默认处理：`pages[].icon` 走类型默认（dex 拼图 / web 地球），`UiIconNode` / `UiIconButtonNode` 画灰色拼图占位。
 
 ---
 
